@@ -1,0 +1,65 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Tareas de {{ employee?.name }} {{ employee?.apellido }}</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/gerente/equipo">Mi Equipo</a></li>
+              <li class="breadcrumb-item active">Tareas Personales</li>
+            </ol>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a routerLink="/gerente/equipo" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Regresar
+          </a>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Título</th>
+                  <th>Descripción</th>
+                  <th>Estado</th>
+                  <th>Prioridad</th>
+                  <th>Fecha límite</th>
+                  <th>Progreso</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of tasks">
+                  <td class="fw-semibold" style="font-size:.85rem;">{{ t.title }}</td>
+                  <td class="text-muted-sm">{{ t.description }}</td>
+                  <td><app-badge-status [status]="t.status"></app-badge-status></td>
+                  <td>
+                    <span [style.color]="pColor(t.priority)" style="font-size:.75rem;font-weight:700;">
+                      ● {{ t.priority | titlecase }}
+                    </span>
+                  </td>
+                  <td class="text-muted-sm">{{ t.dueDate | date:'dd/MM/yyyy' }}</td>
+                  <td style="min-width:90px;">
+                    <div class="progress"><div class="progress-bar bg-primary" [style.width]="t.progress+'%'"></div></div>
+                    <div class="text-muted-sm mt-1">{{ t.progress }}%</div>
+                  </td>
+                </tr>
+                <tr *ngIf="tasks.length === 0">
+                  <td colspan="6" class="text-center text-muted-sm py-4">Este empleado no tiene tareas asignadas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-body border-top py-2">
+            <a routerLink="/gerente/equipo" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Regresar</a>
+          </div>
+        </div>
+      </div>
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+  

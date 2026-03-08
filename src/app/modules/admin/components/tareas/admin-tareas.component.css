@@ -1,0 +1,30 @@
+/* Estilos del componente */
+/* ── TOAST NOTIFICATION ── */
+.app-toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: #1e293b; border-radius: 10px;
+  padding: .75rem 1.25rem; color: #f1f5f9;
+  font-size: .82rem; font-weight: 600; z-index: 9999;
+  display: flex; align-items: center; gap: .5rem;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+  animation: toastSlideIn .3s ease;
+}
+.app-toast.error { background: #7f1d1d; }
+@keyframes toastSlideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ── MODAL CONFIRMACION ── */
+.confirm-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 10000; display: flex; align-items: center; justify-content: center;
+  animation: fadeIn .15s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.confirm-box {
+  background: #fff; border-radius: 16px; padding: 2rem 1.75rem;
+  max-width: 380px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  text-align: center;
+}
+.confirm-icon { font-size: 2.2rem; margin-bottom: .75rem; }
+.confirm-title { font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: .4rem; }
+.confirm-msg   { font-size: .85rem; color: #64748b; margin-bottom: 1.5rem; }
+.confirm-btns  { display: flex; gap: .75rem; justify-content: center; }

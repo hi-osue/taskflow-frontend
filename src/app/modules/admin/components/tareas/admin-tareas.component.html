@@ -1,0 +1,138 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Todas las Tareas</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Inicio</a></li>
+              <li class="breadcrumb-item active">Tareas</li>
+            </ol>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <!-- Filtros -->
+        <div class="card mb-3">
+          <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-5">
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input type="text" class="form-control" placeholder="Buscar tarea..." [(ngModel)]="searchQ">
+                </div>
+              </div>
+              <div class="col-md-3">
+                <select class="form-select" [(ngModel)]="filterStatus">
+                  <option value="">Todos los estados</option>
+                  <option *ngFor="let s of statuses" [value]="s.key">{{ s.label }}</option>
+                </select>
+              </div>
+              <div class="col-auto text-muted-sm">{{ filtered.length }} tareas</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tarea</th>
+                  <th>Estado</th>
+                  <th>Prioridad</th>
+                  <th>Asignado a</th>
+                  <th>Creado por</th>
+                  <th>Fecha límite</th>
+                  <th>Progreso</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of filtered">
+                  <td>
+                    <div class="fw-semibold" style="font-size:.85rem;">{{ t.title }}</div>
+                    <div class="text-muted-sm">{{ t.description }}</div>
+                  </td>
+                  <td><app-badge-status [status]="t.status"></app-badge-status></td>
+                  <td>
+                    <span [style.color]="priorityColor(t.priority)" style="font-size:.75rem;font-weight:700;">
+                      ● {{ t.priority | titlecase }}
+                    </span>
+                  </td>
+                  <td class="text-muted-sm">{{ t.assignedToName ?? '—' }}</td>
+                  <td class="text-muted-sm">{{ t.createdByName ?? '—' }}</td>
+                  <td class="text-muted-sm">{{ t.dueDate | date:'dd/MM/yyyy' }}</td>
+                  <td style="min-width:100px;">
+                    <div class="progress"><div class="progress-bar" [class]="progressClass(t)" [style.width]="t.progress + '%'"></div></div>
+                    <div class="text-muted-sm mt-1">{{ t.progress }}%</div>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <button class="btn btn-sm btn-icon btn-outline-primary" title="Cambiar estado"
+                              (click)="openModal(t)"><i class="bi bi-arrow-repeat"></i></button>
+                      <button class="btn btn-sm btn-icon btn-danger" title="Eliminar"
+                              (click)="eliminar(t)"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="filtered.length === 0">
+                  <td colspan="8" class="text-center text-muted-sm py-4">Sin tareas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal estado -->
+      <div class="modal fade" id="modalEstado" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Cambiar Estado</h5>
+              <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <label class="form-label">Nuevo estado:</label>
+              <select class="form-select" [(ngModel)]="newStatus">
+                <option *ngFor="let s of statuses" [value]="s.key">{{ s.label }}</option>
+              </select>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outline-primary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+              <button class="btn btn-primary btn-sm" (click)="guardarEstado()">
+                <i class="bi bi-check-lg"></i> Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+
+<!-- Toast -->
+<div *ngIf="toastMsg" class="app-toast" [class.error]="toastError">
+  <i class="bi" [class.bi-check-circle-fill]="!toastError" [class.bi-x-circle-fill]="toastError"
+     [style.color]="toastError ? '#fca5a5' : '#10b981'"></i>
+  {{ toastMsg }}
+</div>
+
+<!-- Modal confirmacion eliminar -->
+<div *ngIf="confirmVisible" class="confirm-overlay" (click)="cancelConfirm()">
+  <div class="confirm-box" (click)="$event.stopPropagation()">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">{{ confirmTitle }}</div>
+    <div class="confirm-msg">{{ confirmMsg }}</div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline-secondary btn-sm" (click)="cancelConfirm()">Cancelar</button>
+      <button class="btn btn-danger btn-sm" (click)="doConfirm()">
+        <i class="bi bi-trash me-1"></i>Eliminar
+      </button>
+    </div>
+  </div>
+</div>

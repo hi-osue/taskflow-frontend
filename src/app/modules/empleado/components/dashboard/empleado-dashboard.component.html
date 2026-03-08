@@ -1,0 +1,280 @@
+<app-sidebar #sidebar></app-sidebar>
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()">
+        <i class="bi bi-list"></i>
+      </button>
+      <div>
+        <div class="page-title">Mis Tareas</div>
+        <ol class="breadcrumb mb-0"><li class="breadcrumb-item active">Inicio</li></ol>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" (click)="openModalNueva()">
+        <i class="bi bi-plus-lg"></i> Nueva Tarea
+      </button>
+    </div>
+  </header>
+
+  <div class="page-body">
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="bi bi-list-task"></i></div>
+          <div><div class="stat-val">{{ tasks.length }}</div><div class="stat-label">Total tareas</div></div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="bi bi-arrow-repeat"></i></div>
+          <div><div class="stat-val">{{ count('en_proceso') }}</div><div class="stat-label">En Proceso</div></div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon purple"><i class="bi bi-eye"></i></div>
+          <div><div class="stat-val">{{ count('en_revision') }}</div><div class="stat-label">En Revision</div></div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="bi bi-check2-all"></i></div>
+          <div><div class="stat-val">{{ count('completada') }}</div><div class="stat-label">Completadas</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2 text-muted-sm">Cargando tareas...</div>
+    </div>
+
+    <!-- Lista de tareas -->
+    <div class="card" *ngIf="!loading">
+      <div class="card-header">
+        <span class="card-title">Mis Tareas</span>
+        <span class="badge bg-primary" style="font-size:.72rem;">{{ tasks.length }} tareas</span>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-column gap-3">
+
+          <div *ngFor="let t of tasks" class="task-item d-flex align-items-start gap-3">
+            <!-- Barra de prioridad -->
+            <div class="priority-bar" [class]="t.priority" style="align-self:stretch;"></div>
+
+            <div class="flex-fill">
+              <!-- Título + badge estado -->
+              <div class="d-flex justify-content-between flex-wrap gap-2 mb-1">
+                <div class="task-title">{{ t.title }}</div>
+                <app-badge-status [status]="t.status"></app-badge-status>
+              </div>
+
+              <!-- Meta info -->
+              <div class="task-meta mb-2">
+                <i class="bi bi-calendar3 me-1"></i>{{ t.dueDate | date:'dd/MM/yyyy' }}
+                &nbsp;·&nbsp;
+                <span [style.color]="pColor(t.priority)" style="font-weight:600;">
+                  {{ t.priority | titlecase }}
+                </span>
+                &nbsp;·&nbsp;
+                <span *ngIf="t.createdBy === currentUserId" class="creator-badge self">
+                  <i class="bi bi-person-fill"></i> Tu mismo
+                </span>
+                <span *ngIf="t.createdBy !== currentUserId" class="creator-badge other">
+                  <i class="bi bi-person-badge-fill"></i> {{ t.createdByName }}
+                </span>
+              </div>
+
+              <!-- Barra de progreso -->
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="text-muted-sm" style="flex-shrink:0;">Progreso</span>
+                <div class="progress flex-fill" style="height:6px;">
+                  <div class="progress-bar" [class]="pbarClass(t)" [style.width]="t.progress+'%'"></div>
+                </div>
+                <span class="text-muted-sm" style="flex-shrink:0;">{{ t.progress }}%</span>
+              </div>
+
+              <!-- Botón Detalles -->
+              <div>
+                <button class="btn btn-sm btn-outline-primary" (click)="openDetalle(t)">
+                  <i class="bi bi-eye me-1"></i> Detalles
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="tasks.length === 0" class="text-center text-muted-sm py-4">
+            No tienes tareas asignadas. ¡Crea una nueva!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL NUEVA TAREA ══════════════════════════════ -->
+  <div class="modal fade" id="modalNuevaTareaEmp" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-plus-square me-2" style="color:var(--primary);"></i>Nueva Tarea
+          </h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info d-flex align-items-center gap-2 mb-3" style="font-size:.8rem;">
+            <i class="bi bi-info-circle-fill"></i> La tarea sera asignada automaticamente a ti
+          </div>
+          <form [formGroup]="form">
+            <div class="mb-3">
+              <label class="form-label">Titulo *</label>
+              <input type="text" class="form-control" formControlName="title"
+                     placeholder="Titulo de la tarea" [class.is-invalid]="isInvalid('title')">
+              <div class="invalid-feedback" *ngIf="isInvalid('title')">El titulo es requerido</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Descripcion</label>
+              <textarea class="form-control" rows="3" formControlName="description"
+                        placeholder="Descripcion breve..."></textarea>
+            </div>
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label">Prioridad</label>
+                <select class="form-select" formControlName="priority">
+                  <option value="alta">Alta</option>
+                  <option value="media">Media</option>
+                  <option value="baja">Baja</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label">Fecha limite</label>
+                <input type="date" class="form-control" formControlName="dueDate">
+              </div>
+            </div>
+          </form>
+          <div *ngIf="saveError" class="alert alert-danger mt-3 mb-0">{{ saveError }}</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-sm btn-primary" (click)="crearTarea()" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-send me-1"></i>Crear Tarea
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL DETALLES TAREA ═══════════════════════════ -->
+  <div class="modal fade" id="modalDetalleEmp" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content" *ngIf="selTask">
+        <div class="modal-header">
+          <div class="d-flex align-items-center gap-3 flex-fill">
+            <div class="priority-dot" [style.background]="pColor(selTask.priority)"></div>
+            <h5 class="modal-title flex-fill mb-0">{{ selTask.title }}</h5>
+          </div>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Badges -->
+          <div class="d-flex gap-2 flex-wrap mb-4">
+            <span class="det-badge" [style.background]="sBg(selTask.status)" [style.color]="sColor(selTask.status)">
+              {{ sLabel(selTask.status) }}
+            </span>
+            <span class="det-badge" [style.background]="pBg(selTask.priority)" [style.color]="pColor(selTask.priority)">
+              <i class="bi bi-flag-fill me-1"></i>{{ selTask.priority | titlecase }} prioridad
+            </span>
+          </div>
+
+          <!-- Descripción -->
+          <div class="mb-4">
+            <div class="field-label"><i class="bi bi-text-left me-1"></i>Descripcion</div>
+            <div class="field-body">{{ selTask.description || 'Sin descripcion.' }}</div>
+          </div>
+
+          <hr>
+
+          <!-- Info grid -->
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <div class="info-chip">
+                <div class="field-label"><i class="bi bi-person-fill me-1"></i>Asignado a</div>
+                <div class="field-value mt-1">{{ selTask.assignedToName ?? '—' }}</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-chip">
+                <div class="field-label"><i class="bi bi-person-gear me-1"></i>Creado por</div>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <span *ngIf="selTask.createdBy === currentUserId" class="creator-badge self">
+                    <i class="bi bi-person-fill"></i> Tu mismo
+                  </span>
+                  <span *ngIf="selTask.createdBy !== currentUserId" class="field-value">
+                    {{ selTask.createdByName ?? '—' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-chip">
+                <div class="field-label"><i class="bi bi-calendar3 me-1"></i>Fecha limite</div>
+                <div class="field-value mt-1">
+                  {{ selTask.dueDate ? (selTask.dueDate | date:'dd/MM/yyyy') : '—' }}
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-chip">
+                <div class="field-label"><i class="bi bi-flag me-1"></i>Prioridad</div>
+                <div class="field-value mt-1" [style.color]="pColor(selTask.priority)">
+                  ● {{ selTask.priority | titlecase }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progreso -->
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="field-label mb-0"><i class="bi bi-bar-chart-fill me-1"></i>Progreso</div>
+              <span class="fw-bold">{{ selTask.progress }}%</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar"
+                   [style.width]="selTask.progress + '%'"
+                   [style.background]="progColor(selTask.progress)"></div>
+            </div>
+          </div>
+
+          <hr>
+
+          <!-- Cambiar estado -->
+          <div>
+            <div class="field-label mb-2"><i class="bi bi-arrow-repeat me-1"></i>Cambiar estado</div>
+            <div class="d-flex gap-2 align-items-center">
+              <select class="form-select form-select-sm" style="max-width:220px;" [(ngModel)]="newStatus">
+                <option *ngFor="let s of statuses" [value]="s.key">{{ s.label }}</option>
+              </select>
+              <button class="btn btn-sm btn-primary" (click)="guardarEstado()" [disabled]="savingStatus">
+                <span *ngIf="savingStatus" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!savingStatus" class="bi bi-check-lg me-1"></i>
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+</main>

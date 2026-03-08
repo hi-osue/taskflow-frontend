@@ -1,0 +1,76 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Nueva Tarea</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/empleado/dashboard">Volver a tareas</a></li>
+              <li class="breadcrumb-item active">Nueva Tarea</li>
+            </ol>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a routerLink="/empleado/dashboard" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Volver a tareas
+          </a>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="row justify-content-center">
+          <div class="col-lg-7 col-xl-6">
+            <div class="form-section">
+              <div class="form-section-title"><i class="bi bi-plus-square me-2"></i>Nueva Tarea</div>
+              <p class="text-muted-sm mb-3">
+                <i class="bi bi-info-circle me-1"></i>
+                La tarea será asignada automáticamente a ti.
+              </p>
+              <form [formGroup]="form" (ngSubmit)="submit()">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label">Título *</label>
+                    <input type="text" class="form-control" formControlName="title"
+                           [class.is-invalid]="isInvalid('title')">
+                    <div class="invalid-feedback">El título es requerido</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Descripción</label>
+                    <textarea class="form-control" formControlName="description" rows="4"
+                              placeholder="Describe los detalles de la tarea..."></textarea>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Prioridad</label>
+                    <select class="form-select" formControlName="priority">
+                      <option value="alta">● Alta</option>
+                      <option value="media">● Media</option>
+                      <option value="baja">● Baja</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Fecha límite</label>
+                    <input type="date" class="form-control" formControlName="dueDate">
+                  </div>
+                </div>
+                <hr class="my-4">
+                <div class="d-flex justify-content-end gap-2">
+                  <a routerLink="/empleado/dashboard" class="btn btn-outline-primary">Cancelar</a>
+                  <button type="submit" class="btn btn-primary" [disabled]="saving">
+                    <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+                    <i *ngIf="!saving" class="bi bi-send me-1"></i>
+                    Crear Tarea
+                  </button>
+                </div>
+              <div *ngIf="error" class="alert alert-danger mt-3 mb-0">
+                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+              </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+  

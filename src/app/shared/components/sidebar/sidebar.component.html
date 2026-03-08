@@ -1,0 +1,46 @@
+    <!-- Overlay: cierra el sidebar al tocar fuera (desktop y mobile) -->
+    <div class="sidebar-overlay" [class.show]="isOpen" (click)="toggle()"></div>
+
+    <aside class="sidebar" [class.open]="isOpen" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+          <div class="brand-icon" [style.background]="brandColor">
+            <i [class]="'bi ' + brandIcon"></i>
+          </div>
+          <div>
+            <div class="brand-name">TaskAdmin</div>
+            <div class="brand-sub">{{ roleLabel }}</div>
+          </div>
+        </div>
+        <!-- Boton cerrar sidebar -->
+        <button class="sidebar-close-btn" (click)="toggle()" title="Cerrar menu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <nav class="sidebar-nav">
+        <ng-container *ngFor="let section of sections">
+          <div class="nav-section-title mt-2">{{ section.title }}</div>
+          <a *ngFor="let item of section.items"
+             [routerLink]="item.route"
+             [queryParams]="item.queryParams ?? {}"
+             routerLinkActive="active"
+             class="sidebar-link"
+             (click)="close()">
+            <i [class]="'bi ' + item.icon"></i>
+            {{ item.label }}
+          </a>
+        </ng-container>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" [style.background]="brandColor">{{ userInitial }}</div>
+          <div>
+            <div class="user-name">{{ userName }}</div>
+            <div class="user-role">{{ companyName }}</div>
+          </div>
+          <button class="ms-auto topbar-btn" (click)="logout()" title="Cerrar sesion">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </aside>

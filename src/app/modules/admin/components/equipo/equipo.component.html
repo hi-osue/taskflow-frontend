@@ -1,0 +1,301 @@
+<!-- ============================================================
+  TEMPLATE: EquipoComponent
+  Muestra la tabla de personal con búsqueda y CRUD.
+  Los mensajes de error de validación se muestran debajo de cada campo.
+============================================================ -->
+<app-sidebar #sidebar></app-sidebar>
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()">
+        <i class="bi bi-list"></i>
+      </button>
+      <div>
+        <div class="page-title">Lista de Empleados</div>
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Inicio</a></li>
+          <li class="breadcrumb-item active">Mi Equipo</li>
+        </ol>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" (click)="openModalCrear()">
+        <i class="bi bi-person-plus"></i> Agregar
+      </button>
+    </div>
+  </header>
+
+  <div class="page-body">
+    <!-- Barra de búsqueda -->
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+
+          <!-- Buscador de texto -->
+          <div class="input-group" style="max-width:280px;">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" placeholder="Buscar personal..." [(ngModel)]="searchQ">
+          </div>
+
+          <!-- Filtro por rol -->
+          <div style="min-width:180px;">
+            <select class="form-select form-select-sm" [(ngModel)]="filterRol">
+              <option value="">Todos los roles</option>
+              <option value="admin">Administrador</option>
+              <option value="gerente">Gerente</option>
+              <option value="empleado">Empleado</option>
+            </select>
+          </div>
+
+          <!-- Filtro por empresa -->
+          <div style="min-width:200px;">
+            <select class="form-select form-select-sm" [(ngModel)]="filterEmpresa">
+              <option value="">Todas las empresas</option>
+              <option *ngFor="let c of companies" [value]="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+
+          <!-- Contador de resultados -->
+          <span class="text-muted-sm ms-auto" style="font-size:.78rem;">
+            {{ filtered.length }} resultado{{ filtered.length !== 1 ? 's' : '' }}
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Estado de carga -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2 text-muted-sm">Cargando personal...</div>
+    </div>
+    <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+    <!-- Tabla de personal -->
+    <div class="card" *ngIf="!loading">
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Personal</th><th>Cédula</th><th>Correo</th>
+              <th>Ciudad</th><th>Rol</th><th>Empresa</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let u of filtered">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <!-- Avatar con color basado en la inicial del nombre -->
+                  <div class="user-av" [style.background]="avatarColor(u.name)">
+                    {{ u.name.charAt(0).toUpperCase() }}{{ (u.apellido ?? '').charAt(0).toUpperCase() }}
+                  </div>
+                  <div>
+                    <div class="fw-semibold" style="font-size:.88rem;">{{ u.name }} {{ u.apellido }}</div>
+                    <div class="text-muted-sm">{{ u.edad ? u.edad + ' años' : '' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ u.cedula ?? '—' }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.ciudad ?? '—' }}</td>
+              <td>
+                <span class="badge-status" [class]="roleBadge(u.role)">
+                  {{ u.role === 'admin' ? 'Admin' : u.role === 'gerente' ? 'Gerente' : 'Empleado' }}
+                </span>
+              </td>
+              <td>{{ u.companyName ?? '—' }}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-icon btn-edit" (click)="openModalEditar(u)" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-icon btn-danger" (click)="eliminar(u)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filtered.length === 0">
+              <td colspan="7" class="text-center text-muted-sm py-4">No se encontró personal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body border-top d-flex justify-content-between py-2">
+        <a routerLink="/admin/dashboard" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-arrow-left"></i> Regresar
+        </a>
+        <span class="text-muted-sm">{{ filtered.length }} registros</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+    MODAL: Crear / Editar Personal
+    Incluye validaciones en tiempo real para cada campo.
+  ══════════════════════════════════════════════════════ -->
+  <div class="modal fade" id="modalPersonal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi me-2"
+               [class.bi-person-plus-fill]="!editingUser"
+               [class.bi-pencil-fill]="editingUser"
+               style="color:var(--primary);"></i>
+            {{ editingUser ? 'Editar Personal' : 'Nuevo Personal' }}
+          </h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="form" novalidate>
+            <div class="row g-3">
+
+              <!-- Cédula con validación ecuatoriana -->
+              <div class="col-md-6">
+                <label class="form-label">Cédula *</label>
+                <input type="text" class="form-control" formControlName="cedula"
+                       placeholder="1234567890" maxlength="10"
+                       (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvalid('cedula')">
+                <div class="invalid-feedback">{{ getError('cedula') }}</div>
+              </div>
+
+              <!-- Edad con rango 18-80 -->
+              <div class="col-md-6">
+                <label class="form-label">Edad <span class="text-muted-sm">(18-80)</span></label>
+                <input type="text" class="form-control" formControlName="edad"
+                       placeholder="25" maxlength="2"
+                       (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvalid('edad')">
+                <div class="invalid-feedback">{{ getError('edad') }}</div>
+              </div>
+
+              <!-- Nombre -->
+              <div class="col-md-6">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="nombre"
+                       placeholder="Jordan"
+                       [class.is-invalid]="isInvalid('nombre')">
+                <div class="invalid-feedback">{{ getError('nombre') }}</div>
+              </div>
+
+              <!-- Apellido -->
+              <div class="col-md-6">
+                <label class="form-label">Apellido *</label>
+                <input type="text" class="form-control" formControlName="apellido"
+                       placeholder="Mera"
+                       [class.is-invalid]="isInvalid('apellido')">
+                <div class="invalid-feedback">{{ getError('apellido') }}</div>
+              </div>
+
+              <!-- Ciudad -->
+              <div class="col-md-6">
+                <label class="form-label">Ciudad</label>
+                <input type="text" class="form-control" formControlName="ciudad"
+                       placeholder="El Carmen">
+              </div>
+
+              <!-- Email -->
+              <div class="col-md-6">
+                <label class="form-label">Correo *</label>
+                <input type="email" class="form-control" formControlName="email"
+                       placeholder="usuario@empresa.com"
+                       [class.is-invalid]="isInvalid('email')">
+                <div class="invalid-feedback">{{ getError('email') }}</div>
+              </div>
+
+              <!-- Password con requisitos de seguridad -->
+              <div class="col-md-6">
+                <label class="form-label">Contrasena <span *ngIf="editingUser" class="text-muted-sm">(vacio = no cambia)</span><span *ngIf="!editingUser">*</span></label>
+                <input type="password" class="form-control" formControlName="password"
+                       placeholder="Min. 8 chars, 1 mayuscula, 1 numero"
+                       [class.is-invalid]="isInvalid('password')">
+                <!-- Errores individuales del validador passwordSegura -->
+                <div class="invalid-feedback d-block" *ngIf="isInvalid('password')">
+                  <div *ngIf="form.get('password')?.errors?.['minLength']">
+                    <i class="bi bi-x-circle me-1"></i>Minimo 8 caracteres
+                  </div>
+                  <div *ngIf="form.get('password')?.errors?.['mayuscula']">
+                    <i class="bi bi-x-circle me-1"></i>Al menos una letra mayuscula
+                  </div>
+                  <div *ngIf="form.get('password')?.errors?.['numero']">
+                    <i class="bi bi-x-circle me-1"></i>Al menos un numero
+                  </div>
+                  <div *ngIf="form.get('password')?.errors?.['required']">
+                    <i class="bi bi-x-circle me-1"></i>La contrasena es requerida
+                  </div>
+                </div>
+                <!-- Hint de requisitos cuando el campo esta vacio -->
+                <div class="form-text text-muted-sm" *ngIf="!isInvalid('password')">
+                  <i class="bi bi-info-circle me-1"></i>
+                  <span *ngIf="!editingUser">Requerida: </span>
+                  <span *ngIf="editingUser">Opcional — </span>
+                  Min. 8 chars, 1 mayuscula, 1 numero
+                </div>
+              </div>
+
+              <!-- Rol -->
+              <div class="col-md-6">
+                <label class="form-label">Rol</label>
+                <select class="form-select" formControlName="role">
+                  <option value="empleado">Empleado</option>
+                  <option value="gerente">Gerente</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+
+              <!-- Empresa -->
+              <div class="col-12">
+                <label class="form-label">Empresa</label>
+                <select class="form-select" formControlName="companyId">
+                  <option [value]="null">Sin empresa</option>
+                  <option *ngFor="let c of companies" [value]="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+
+            </div>
+          </form>
+
+          <!-- Error del servidor (ej: email duplicado) -->
+          <div *ngIf="saveError" class="alert alert-danger mt-3 mb-0">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ saveError }}
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary btn-sm" (click)="guardar()" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-check-lg me-1"></i>
+            {{ editingUser ? 'Actualizar' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+</main>
+
+<!-- Toast -->
+<div *ngIf="toastMsg" class="app-toast" [class.error]="toastError">
+  <i class="bi" [class.bi-check-circle-fill]="!toastError" [class.bi-x-circle-fill]="toastError"
+     [style.color]="toastError ? '#fca5a5' : '#10b981'"></i>
+  {{ toastMsg }}
+</div>
+
+<!-- Modal confirmacion eliminar -->
+<div *ngIf="confirmVisible" class="confirm-overlay" (click)="cancelConfirm()">
+  <div class="confirm-box" (click)="$event.stopPropagation()">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">{{ confirmTitle }}</div>
+    <div class="confirm-msg">{{ confirmMsg }}</div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline-secondary btn-sm" (click)="cancelConfirm()">Cancelar</button>
+      <button class="btn btn-danger btn-sm" (click)="doConfirm()">
+        <i class="bi bi-trash me-1"></i>Eliminar
+      </button>
+    </div>
+  </div>
+</div>

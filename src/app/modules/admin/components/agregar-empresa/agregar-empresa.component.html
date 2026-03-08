@@ -1,0 +1,89 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Nueva Empresa</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Inicio</a></li>
+              <li class="breadcrumb-item"><a routerLink="/admin/empresas">Empresas</a></li>
+              <li class="breadcrumb-item active">Nueva</li>
+            </ol>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a routerLink="/admin/empresas" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Regresar
+          </a>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="row justify-content-center">
+          <div class="col-lg-7 col-xl-6">
+            <div class="form-section">
+              <div class="form-section-title"><i class="bi bi-building-add me-2"></i>Datos de la Empresa</div>
+              <form [formGroup]="form" (ngSubmit)="submit()">
+                <div class="row g-3">
+
+                  <!-- Nombre -->
+                  <div class="col-12">
+                    <label class="form-label">Nombre *</label>
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="bi bi-building"></i></span>
+                      <input type="text" class="form-control" formControlName="name" placeholder="Ej: TechSoul"
+                             [class.is-invalid]="isInvalid('name')">
+                    </div>
+                    <div class="invalid-feedback" *ngIf="isInvalid('name')">El nombre es requerido (mín. 2 caracteres)</div>
+                  </div>
+
+                  <!-- Correo -->
+                  <div class="col-12">
+                    <label class="form-label">Correo *</label>
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                      <input type="email" class="form-control" formControlName="email" placeholder="empresa@correo.com"
+                             [class.is-invalid]="isInvalid('email')">
+                    </div>
+                    <div class="invalid-feedback" *ngIf="isInvalid('email')">Ingrese un correo válido</div>
+                  </div>
+
+                  <!-- Teléfono -->
+                  <div class="col-md-6">
+                    <label class="form-label">Teléfono *</label>
+                    <input type="text" class="form-control" formControlName="telefono" placeholder="0991234567"
+                           maxlength="15" (keypress)="soloNumerosKeypress($event)"
+                           [class.is-invalid]="isInvalid('telefono')">
+                    <div class="invalid-feedback" *ngIf="isInvalid('telefono')">Entre 7 y 15 dígitos</div>
+                    <div class="form-text text-muted-sm">
+                      <i class="bi bi-info-circle me-1"></i>Solo números, entre 7 y 15 dígitos
+                    </div>
+                  </div>
+
+                  <!-- Estado -->
+                  <div class="col-md-6">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" formControlName="estado">
+                      <option value="activo">Activa</option>
+                      <option value="inactivo">Inactiva</option>
+                    </select>
+                  </div>
+
+                </div>
+                <hr class="my-4">
+                <div class="d-flex justify-content-end gap-2">
+                  <a routerLink="/admin/empresas" class="btn btn-outline-primary">Cancelar</a>
+                  <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i> Guardar
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+  

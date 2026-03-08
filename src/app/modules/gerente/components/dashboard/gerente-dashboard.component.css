@@ -1,0 +1,218 @@
+/* ── DONUT CHART ── */
+.donut-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.donut-svg {
+  width: 180px;
+  height: 180px;
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,.06));
+}
+
+/* ── LEYENDA ── */
+.donut-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-size: .8rem;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  flex: 1;
+  color: #475569;
+  font-weight: 500;
+}
+
+.legend-val {
+  font-weight: 700;
+  color: #1e293b;
+  min-width: 20px;
+  text-align: right;
+}
+
+.legend-pct {
+  color: #94a3b8;
+  font-size: .72rem;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ── EMPTY STATE ── */
+.empty-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  padding: 2.5rem 0;
+  color: #cbd5e1;
+}
+.empty-chart i { font-size: 2.5rem; }
+.empty-chart span { font-size: .85rem; font-weight: 500; }
+
+/* ── BADGE PILL ── */
+.badge-pill {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-radius: 100px;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: .25rem .7rem;
+}
+
+/* ── METRIC CARDS ── */
+.metric-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  transition: box-shadow .2s, transform .2s;
+  border-left: 4px solid transparent;
+}
+.metric-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,.07);
+  transform: translateY(-2px);
+}
+.metric-card.green { border-left-color: #10b981; }
+.metric-card.blue  { border-left-color: #2563eb; }
+.metric-card.yellow{ border-left-color: #f59e0b; }
+.metric-card.red   { border-left-color: #ef4444; }
+
+.metric-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: .25rem;
+}
+.metric-top i { font-size: 1.2rem; opacity: .5; }
+.metric-card.green .metric-top i  { color: #10b981; }
+.metric-card.blue  .metric-top i  { color: #2563eb; }
+.metric-card.yellow .metric-top i { color: #f59e0b; }
+.metric-card.red   .metric-top i  { color: #ef4444; }
+
+.metric-val {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1;
+}
+.metric-label {
+  font-size: .75rem;
+  color: #94a3b8;
+  font-weight: 600;
+  margin-bottom: .6rem;
+}
+.metric-bar {
+  height: 4px;
+  background: #f1f5f9;
+  border-radius: 100px;
+  overflow: hidden;
+  margin-bottom: .35rem;
+}
+.metric-fill {
+  height: 100%;
+  border-radius: 100px;
+  transition: width .6s ease;
+  min-width: 4px;
+}
+.metric-pct {
+  font-size: .68rem;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+/* ── COMPANY AVATAR ── */
+.company-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* ── KPI CARDS ── */
+.kpi-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  transition: box-shadow .2s, transform .2s;
+}
+.kpi-card:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,.08);
+  transform: translateY(-2px);
+}
+.kpi-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.kpi-body { flex: 1; }
+.kpi-val {
+  font-size: 1.9rem; font-weight: 800;
+  color: #1e293b; line-height: 1.1;
+}
+.kpi-label {
+  font-size: .75rem; font-weight: 600;
+  color: #94a3b8; margin-top: .15rem;
+}
+.kpi-trend {
+  font-size: 1.2rem; opacity: .7;
+}
+
+/* ── ACTIVIDAD BARRAS ── */
+.activity-row { }
+.activity-label {
+  font-size: .8rem; font-weight: 600; color: #475569;
+}
+.activity-count {
+  font-size: .82rem; font-weight: 800;
+}
+.activity-track {
+  height: 6px; background: #f1f5f9;
+  border-radius: 100px; overflow: hidden;
+}
+.activity-fill {
+  height: 100%; border-radius: 100px;
+  transition: width .6s ease; min-width: 4px;
+}
+.activity-pct {
+  font-size: .68rem; color: #cbd5e1; margin-top: .2rem; text-align: right;
+}
+
+/* ── TABLE PROGRESS ── */
+.table-progress-track {
+  height: 6px; background: #f1f5f9;
+  border-radius: 100px; overflow: hidden;
+}
+.table-progress-fill {
+  height: 100%; border-radius: 100px;
+  transition: width .5s ease; min-width: 4px;
+}

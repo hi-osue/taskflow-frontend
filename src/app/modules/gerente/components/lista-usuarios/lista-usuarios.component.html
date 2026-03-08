@@ -1,0 +1,79 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Lista de Empleados</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/gerente/dashboard">Inicio</a></li>
+              <li class="breadcrumb-item active">Mi Equipo</li>
+            </ol>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="card mb-3">
+          <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-5">
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input type="text" class="form-control" placeholder="Buscar responsable..." [(ngModel)]="searchQ">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Apellido</th>
+                  <th>Edad</th>
+                  <th>Ciudad</th>
+                  <th>Tareas activas</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let u of filtered">
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="user-avatar" [style.background]="color(u.name)" style="width:28px;height:28px;font-size:.68rem;">
+                        {{ u.name.charAt(0) }}
+                      </div>
+                      {{ u.name }}
+                    </div>
+                  </td>
+                  <td>{{ u.apellido ?? '—' }}</td>
+                  <td>{{ u.edad ?? '—' }}</td>
+                  <td>{{ u.ciudad ?? '—' }}</td>
+                  <td>
+                    <span class="badge bg-primary" style="font-size:.7rem;">{{ activeTasks(u.id) }}</span>
+                  </td>
+                  <td>
+                    <a [routerLink]="['/gerente/equipo', u.id, 'tareas']" class="btn btn-sm btn-primary">
+                      <i class="bi bi-list-task me-1"></i>Ver tareas
+                    </a>
+                  </td>
+                </tr>
+                <tr *ngIf="filtered.length === 0">
+                  <td colspan="6" class="text-center text-muted-sm py-4">Sin resultados</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-body border-top py-2">
+            <a routerLink="/gerente/dashboard" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Regresar</a>
+          </div>
+        </div>
+      </div>
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+  

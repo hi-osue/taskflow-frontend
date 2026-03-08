@@ -1,0 +1,308 @@
+<app-sidebar #sidebar></app-sidebar>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()">
+        <i class="bi bi-list"></i>
+      </button>
+      <div>
+        <div class="page-title">Tablero Kanban</div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a routerLink="/gerente/dashboard">Inicio</a></li>
+            <li class="breadcrumb-item active">Kanban</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span style="font-size:.72rem;color:#94a3b8;margin-right:.75rem;">
+        <i class="bi bi-arrows-move me-1"></i>Arrastra para mover &nbsp;&middot;&nbsp;
+        <i class="bi bi-hand-index me-1"></i>Clic para detalle
+      </span>
+      <a routerLink="/gerente/tareas" class="btn btn-sm btn-outline-primary me-2">
+        <i class="bi bi-table me-1"></i> Vista Lista
+      </a>
+      <button class="btn btn-primary btn-sm" (click)="openNueva()">
+        <i class="bi bi-plus-lg"></i> Nueva Tarea
+      </button>
+    </div>
+  </header>
+
+  <div class="page-body" style="padding:1.25rem;">
+
+    <!-- Counters -->
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+      <div *ngFor="let col of columns"
+           class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 counter-pill">
+        <div class="col-dot" [style.background]="col.dotColor"></div>
+        <span class="counter-label">{{ col.label }}</span>
+        <span class="col-count">{{ col.tasks.length }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-3 ms-auto counter-total">
+        <i class="bi bi-list-task" style="color:var(--primary);"></i>
+        <span style="font-size:.76rem;font-weight:700;color:var(--primary);">Total: {{ totalTasks }}</span>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2 text-muted-sm">Cargando tablero...</div>
+    </div>
+
+    <!-- Board -->
+    <div class="kanban-wrapper" *ngIf="!loading">
+      <div *ngFor="let col of columns" class="kanban-col"
+           [class.drag-over]="col.isDragOver"
+           (dragover)="onDragOver($event, col)"
+           (dragleave)="onDragLeave(col)"
+           (drop)="onDrop($event, col)">
+
+        <div>
+          <div class="col-top-bar" [style.background]="col.color"></div>
+          <div class="col-header">
+            <div class="col-title">
+              <div class="col-dot" [style.background]="col.dotColor"></div>
+              {{ col.label }}
+            </div>
+            <span class="col-count">{{ col.tasks.length }}</span>
+          </div>
+        </div>
+
+        <div *ngFor="let task of col.tasks" class="task-card"
+             [class.dragging]="draggingTask?.id === task.id"
+             draggable="true"
+             (dragstart)="onDragStart($event, task, col)"
+             (dragend)="onDragEnd()"
+             (click)="openDetalle(task, $event)">
+
+          <span class="view-hint"><i class="bi bi-eye-fill me-1"></i>Ver detalle</span>
+
+          <div class="priority-indicator" [style.background]="pColor(task.priority)"></div>
+          <div class="task-title-text">{{ task.title }}</div>
+
+          <div class="task-tag" [style.background]="pBg(task.priority)" [style.color]="pColor(task.priority)">
+            <div class="task-tag-dot" [style.background]="pColor(task.priority)"></div>
+            {{ task.priority | titlecase }}
+          </div>
+
+          <div *ngIf="task.description" class="task-desc">
+            {{ task.description | slice:0:55 }}{{ task.description.length > 55 ? '...' : '' }}
+          </div>
+
+          <div class="task-footer">
+            <div class="task-avatar" [style.background]="aColor(task.assignedToName ?? '')">
+              {{ initials(task.assignedToName) }}
+            </div>
+            <span class="task-date" [class.overdue]="isOverdue(task.dueDate)">
+              <i *ngIf="isOverdue(task.dueDate)" class="bi bi-exclamation-circle me-1"></i>
+              {{ fDate(task.dueDate) }}
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="col.tasks.length === 0" class="empty-col">
+          <i class="bi bi-inbox"></i>
+          <span>Sin tareas</span>
+        </div>
+
+        <button class="add-task-btn" (click)="openNueva(col.status)">
+          <i class="bi bi-plus me-1"></i>Agregar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="toastMsg" class="k-toast">
+    <i class="bi bi-check-circle-fill" style="color:#10b981;"></i>{{ toastMsg }}
+  </div>
+
+  <footer class="app-footer">
+    <small>Adrian Josue Pallaroso Alcivar — 2026</small>
+  </footer>
+</main>
+
+<!-- MODAL DETALLE / EDITAR -->
+<div class="modal fade" id="modalDetalle" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" *ngIf="sel">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3 flex-fill">
+          <div style="width:12px;height:12px;border-radius:50%;flex-shrink:0;" [style.background]="pColor(sel.priority)"></div>
+          <h5 class="modal-title flex-fill mb-0" *ngIf="!editing">{{ sel.title }}</h5>
+          <input *ngIf="editing" type="text" class="form-control form-control-sm" [(ngModel)]="ed.title">
+        </div>
+        <button class="btn btn-sm me-2"
+                [class.btn-outline-primary]="!editing"
+                [class.btn-outline-secondary]="editing"
+                (click)="toggleEdit()">
+          <i class="bi" [class.bi-pencil]="!editing" [class.bi-x-lg]="editing"></i>
+          {{ editing ? 'Cancelar' : 'Editar' }}
+        </button>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="d-flex gap-2 flex-wrap mb-4">
+          <span class="det-badge" [style.background]="sBg(sel.status)" [style.color]="sColor(sel.status)">
+            <i class="bi" [ngClass]="sIcon(sel.status)"></i>{{ sLabel(sel.status) }}
+          </span>
+          <span class="det-badge" [style.background]="pBg(sel.priority)" [style.color]="pColor(sel.priority)">
+            <i class="bi bi-flag-fill"></i>{{ sel.priority | titlecase }} prioridad
+          </span>
+          <span *ngIf="isOverdue(sel.dueDate)" class="det-badge" style="background:#fef2f2;color:#ef4444;">
+            <i class="bi bi-exclamation-triangle-fill"></i>Vencida
+          </span>
+        </div>
+
+        <div class="mb-4">
+          <div class="field-label"><i class="bi bi-text-left me-1"></i>Descripcion</div>
+          <div *ngIf="!editing" class="field-body">{{ sel.description || 'Sin descripcion.' }}</div>
+          <textarea *ngIf="editing" class="form-control mt-1" rows="3"
+                    [(ngModel)]="ed.description" placeholder="Describe la tarea..."></textarea>
+        </div>
+
+        <hr>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <div class="info-chip">
+              <div class="field-label"><i class="bi bi-person-fill me-1"></i>Asignado a</div>
+              <div class="d-flex align-items-center gap-2 mt-1" *ngIf="!editing">
+                <div class="task-avatar" [style.background]="aColor(sel.assignedToName ?? '')">{{ initials(sel.assignedToName) }}</div>
+                <span class="field-value">{{ sel.assignedToName ?? '—' }}</span>
+              </div>
+              <select *ngIf="editing" class="form-select form-select-sm mt-1" [(ngModel)]="ed.assignedTo">
+                <option *ngFor="let e of employees" [value]="e.id">{{ e.name }} {{ e.apellido }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="info-chip">
+              <div class="field-label"><i class="bi bi-calendar3 me-1"></i>Fecha limite</div>
+              <div *ngIf="!editing" class="field-value mt-1" [style.color]="isOverdue(sel.dueDate) ? '#ef4444' : '#1e293b'">
+                {{ sel.dueDate ? (sel.dueDate | date:'dd/MM/yyyy') : '—' }}
+              </div>
+              <input *ngIf="editing" type="date" class="form-control form-control-sm mt-1" [(ngModel)]="ed.dueDate">
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="info-chip">
+              <div class="field-label"><i class="bi bi-person-gear me-1"></i>Creado por</div>
+              <div class="field-value mt-1">{{ sel.createdByName ?? '—' }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="info-chip">
+              <div class="field-label"><i class="bi bi-flag me-1"></i>Prioridad</div>
+              <div *ngIf="!editing" class="field-value mt-1" [style.color]="pColor(sel.priority)">
+                ● {{ sel.priority | titlecase }}
+              </div>
+              <select *ngIf="editing" class="form-select form-select-sm mt-1" [(ngModel)]="ed.priority">
+                <option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="field-label mb-0"><i class="bi bi-bar-chart-fill me-1"></i>Progreso</div>
+            <span class="fw-bold">{{ editing ? ed.progress : sel.progress }}%</span>
+          </div>
+          <div class="progress" style="height:8px;">
+            <div class="progress-bar"
+                 [style.width]="(editing ? ed.progress : sel.progress) + '%'"
+                 [style.background]="progColor(editing ? ed.progress : sel.progress)"></div>
+          </div>
+          <div *ngIf="editing" class="mt-2">
+            <input type="range" class="form-range" min="0" max="100" step="5" [(ngModel)]="ed.progress">
+          </div>
+        </div>
+
+        <hr>
+
+        <div class="d-flex gap-4 flex-wrap">
+          <div>
+            <div class="field-label"><i class="bi bi-clock me-1"></i>Creada</div>
+            <div class="text-muted-sm mt-1">{{ sel.createdAt ? (sel.createdAt | date:'dd/MM/yyyy') : '—' }}</div>
+          </div>
+          <div>
+            <div class="field-label"><i class="bi bi-pencil me-1"></i>Actualizada</div>
+            <div class="text-muted-sm mt-1">{{ sel.updatedAt ? (sel.updatedAt | date:'dd/MM/yyyy') : '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer d-flex justify-content-between">
+        <button class="btn btn-sm btn-outline-danger" (click)="eliminar()" data-bs-dismiss="modal">
+          <i class="bi bi-trash me-1"></i>Eliminar
+        </button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button *ngIf="editing" class="btn btn-primary btn-sm" (click)="guardar()" data-bs-dismiss="modal">
+            <i class="bi bi-floppy me-1"></i>Guardar cambios
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVA TAREA -->
+<div class="modal fade" id="modalNuevaTarea" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-plus-square me-2" style="color:var(--primary);"></i>Nueva Tarea
+        </h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Titulo *</label>
+          <input type="text" class="form-control" [(ngModel)]="nw.title" placeholder="Titulo de la tarea">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Descripcion</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="nw.description" placeholder="Descripcion breve..."></textarea>
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label">Estado inicial</label>
+            <select class="form-select" [(ngModel)]="nw.status">
+              <option *ngFor="let col of columns" [value]="col.status">{{ col.label }}</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Prioridad</label>
+            <select class="form-select" [(ngModel)]="nw.priority">
+              <option value="alta">Alta</option>
+              <option value="media">Media</option>
+              <option value="baja">Baja</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Asignar a</label>
+            <select class="form-select" [(ngModel)]="nw.assignedTo">
+              <option *ngFor="let e of employees" [value]="e.id">{{ e.name }} {{ e.apellido }}</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Fecha limite</label>
+            <input type="date" class="form-control" [(ngModel)]="nw.dueDate">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-primary btn-sm" (click)="crearTarea()" data-bs-dismiss="modal">
+          <i class="bi bi-send me-1"></i>Crear Tarea
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

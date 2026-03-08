@@ -1,0 +1,445 @@
+<app-sidebar #sidebar></app-sidebar>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()">
+        <i class="bi bi-list"></i>
+      </button>
+      <div>
+        <div class="page-title">Administrador</div>
+        <ol class="breadcrumb mb-0"><li class="breadcrumb-item active">Inicio</li></ol>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-sm btn-outline-success me-2" (click)="descargarReporte()" [disabled]="descargando" title="Descargar reporte Excel">
+        <span *ngIf="descargando" class="spinner-border spinner-border-sm me-1"></span>
+        <i *ngIf="!descargando" class="bi bi-file-earmark-excel me-1"></i>
+        Reporte Excel
+      </button>
+      <button class="btn btn-outline-primary btn-sm me-2" (click)="openModalEmpresa()">
+        <i class="bi bi-building-add me-1"></i> Nueva Empresa
+      </button>
+      <button class="btn btn-primary btn-sm" (click)="openModalPersonal()">
+        <i class="bi bi-person-plus me-1"></i> Nuevo Personal
+      </button>
+    </div>
+  </header>
+
+  <div class="page-body">
+
+    <!-- ── KPI CARDS ──────────────────────────────────── -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(37,99,235,.1);color:#2563eb;">
+            <i class="bi bi-building"></i>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val">{{ totalEmpresas }}</div>
+            <div class="kpi-label">Empresas</div>
+          </div>
+          <div class="kpi-trend" style="color:#2563eb;">
+            <i class="bi bi-arrow-up-right"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(14,165,233,.1);color:#0ea5e9;">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val">{{ totalUsuarios }}</div>
+            <div class="kpi-label">Usuarios Activos</div>
+          </div>
+          <div class="kpi-trend" style="color:#0ea5e9;">
+            <i class="bi bi-arrow-up-right"></i>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(245,158,11,.1);color:#f59e0b;">
+            <i class="bi bi-list-task"></i>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val">{{ totalTareas }}</div>
+            <div class="kpi-label">Tareas Totales</div>
+          </div>
+          <div class="kpi-trend" style="color:#f59e0b;">
+            <i class="bi bi-arrow-up-right"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FILA PRINCIPAL ─────────────────────────────── -->
+    <div class="row g-3 mb-3">
+
+      <!-- DONUT CHART -->
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header">
+            <span class="card-title">Estado de Tareas</span>
+            <span class="badge-pill">{{ totalTareas }} total</span>
+          </div>
+          <div class="card-body d-flex flex-column align-items-center justify-content-center">
+
+            <div *ngIf="totalTareas === 0" class="empty-chart">
+              <i class="bi bi-pie-chart"></i>
+              <span>Sin tareas registradas</span>
+            </div>
+
+            <div *ngIf="totalTareas > 0" class="donut-wrapper">
+              <svg viewBox="0 0 120 120" class="donut-svg">
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#f1f5f9" stroke-width="12"/>
+                <circle *ngFor="let sl of donutSlices"
+                        cx="60" cy="60" r="54" fill="none"
+                        [attr.stroke]="sl.color" stroke-width="12" stroke-linecap="butt"
+                        [attr.stroke-dasharray]="sl.dash + ' ' + CIRCUM"
+                        [attr.stroke-dashoffset]="sl.offset"
+                        style="transform:rotate(-90deg);transform-origin:center;transition:all .6s ease;"/>
+                <text x="60" y="55" text-anchor="middle"
+                      style="font-size:16px;font-weight:800;fill:#1e293b;">
+                  {{ completadasPct }}%
+                </text>
+                <text x="60" y="70" text-anchor="middle"
+                      style="font-size:7px;font-weight:600;fill:#94a3b8;letter-spacing:.05em;">
+                  completado
+                </text>
+              </svg>
+              <div class="donut-legend">
+                <div *ngFor="let sl of donutSlices" class="legend-item">
+                  <div class="legend-dot" [style.background]="sl.color"></div>
+                  <span class="legend-label">{{ sl.label }}</span>
+                  <span class="legend-val">{{ sl.value }}</span>
+                  <span class="legend-pct">{{ sl.pct }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRAS DE ACTIVIDAD POR ESTADO -->
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header">
+            <span class="card-title">Actividad por Estado</span>
+          </div>
+          <div class="card-body d-flex flex-column gap-3 justify-content-center">
+            <div *ngFor="let sl of donutSlices" class="activity-row">
+              <div class="d-flex justify-content-between mb-1">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="legend-dot" [style.background]="sl.color"></div>
+                  <span class="activity-label">{{ sl.label }}</span>
+                </div>
+                <span class="activity-count" [style.color]="sl.color">{{ sl.value }}</span>
+              </div>
+              <div class="activity-track">
+                <div class="activity-fill"
+                     [style.width]="sl.pct + '%'"
+                     [style.background]="sl.color"></div>
+              </div>
+              <div class="activity-pct">{{ sl.pct }}%</div>
+            </div>
+            <div *ngIf="totalTareas === 0" class="empty-chart">
+              <i class="bi bi-bar-chart"></i>
+              <span>Sin datos aún</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÉTRICAS RÁPIDAS -->
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header">
+            <span class="card-title">Resumen Rápido</span>
+          </div>
+          <div class="card-body d-flex flex-column gap-3">
+            <div class="metric-card green">
+              <div class="metric-top">
+                <i class="bi bi-check2-circle"></i>
+                <span class="metric-val">{{ tareasCompletadas }}</span>
+              </div>
+              <div class="metric-label">Tareas Completadas</div>
+              <div class="metric-bar">
+                <div class="metric-fill" [style.width]="completadasPct + '%'" style="background:#10b981;"></div>
+              </div>
+              <div class="metric-pct">{{ completadasPct }}% del total</div>
+            </div>
+            <div class="metric-card blue">
+              <div class="metric-top">
+                <i class="bi bi-arrow-repeat"></i>
+                <span class="metric-val">{{ statsRaw.en_proceso ?? 0 }}</span>
+              </div>
+              <div class="metric-label">En Proceso</div>
+              <div class="metric-bar">
+                <div class="metric-fill"
+                     [style.width]="(totalTareas ? ((statsRaw.en_proceso ?? 0) / totalTareas * 100) : 0) + '%'"
+                     style="background:#2563eb;"></div>
+              </div>
+              <div class="metric-pct">
+                {{ totalTareas ? ((statsRaw.en_proceso ?? 0) / totalTareas * 100 | number:'1.0-0') : 0 }}% del total
+              </div>
+            </div>
+            <div class="metric-card yellow">
+              <div class="metric-top">
+                <i class="bi bi-clock-history"></i>
+                <span class="metric-val">{{ statsRaw.pendientes ?? 0 }}</span>
+              </div>
+              <div class="metric-label">Pendientes</div>
+              <div class="metric-bar">
+                <div class="metric-fill"
+                     [style.width]="(totalTareas ? ((statsRaw.pendientes ?? 0) / totalTareas * 100) : 0) + '%'"
+                     style="background:#f59e0b;"></div>
+              </div>
+              <div class="metric-pct">
+                {{ totalTareas ? ((statsRaw.pendientes ?? 0) / totalTareas * 100 | number:'1.0-0') : 0 }}% del total
+              </div>
+            </div>
+            <div class="metric-card red">
+              <div class="metric-top">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span class="metric-val">{{ statsRaw.correcciones ?? 0 }}</span>
+              </div>
+              <div class="metric-label">Correcciones</div>
+              <div class="metric-bar">
+                <div class="metric-fill"
+                     [style.width]="(totalTareas ? ((statsRaw.correcciones ?? 0) / totalTareas * 100) : 0) + '%'"
+                     style="background:#ef4444;"></div>
+              </div>
+              <div class="metric-pct">
+                {{ totalTareas ? ((statsRaw.correcciones ?? 0) / totalTareas * 100 | number:'1.0-0') : 0 }}% del total
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TABLA EMPRESAS ──────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Empresas Registradas</span>
+        <a routerLink="/admin/empresas" class="btn btn-sm btn-outline-primary">Ver todas</a>
+      </div>
+      <div class="table-wrapper">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th class="text-center">Usuarios</th>
+              <th class="text-center">Tareas</th>
+              <th style="min-width:160px;">Ocupación</th>
+
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of companiesList | slice:0:6">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="company-avatar" [style.background]="avatarBg(c.name)">
+                    {{ c.name.charAt(0) }}
+                  </div>
+                  <div>
+                    <div class="fw-semibold" style="font-size:.85rem;">{{ c.name }}</div>
+                    <div class="text-muted-sm">{{ c.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-primary bg-opacity-10 text-primary fw-bold">
+                  {{ c.cantidadUsuarios ?? 0 }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-warning bg-opacity-10 text-warning fw-bold">
+                  {{ c.totalTareas ?? 0 }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="table-progress-track flex-fill">
+                    <div class="table-progress-fill"
+                         [style.width]="getOcupacionPct(c) + '%'"
+                         [style.background]="getOcupacionColor(c)"></div>
+                  </div>
+                  <span style="font-size:.72rem;color:#94a3b8;flex-shrink:0;">{{ getOcupacionPct(c) }}%</span>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="companiesList.length === 0">
+              <td colspan="5" class="text-center text-muted-sm py-3">Sin empresas registradas</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ MODAL NUEVA EMPRESA ════════════════════════════ -->
+  <div class="modal fade" id="dashModalEmpresa" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-building-add me-2" style="color:var(--primary);"></i>Nueva Empresa
+          </h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="formEmpresa">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="name" placeholder="Ej: TechSoul"
+                       [class.is-invalid]="isInvE('name')">
+                <div class="invalid-feedback">{{ getErrorE('name') }}</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Correo *</label>
+                <input type="email" class="form-control" formControlName="email" placeholder="empresa@correo.com"
+                       [class.is-invalid]="isInvE('email')">
+                <div class="invalid-feedback">{{ getErrorE('email') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Telefono *</label>
+                <input type="text" class="form-control" formControlName="telefono" placeholder="0991234567"
+                       maxlength="15" (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvE('telefono')">
+                <div class="invalid-feedback">{{ getErrorE('telefono') }}</div>
+                <div class="form-text text-muted-sm" *ngIf="!isInvE('telefono')">
+                  <i class="bi bi-info-circle me-1"></i>Solo numeros, entre 7 y 15 digitos
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Estado</label>
+                <select class="form-select" formControlName="estado">
+                  <option value="activo">Activa</option>
+                  <option value="inactivo">Inactiva</option>
+                </select>
+              </div>
+            </div>
+          </form>
+          <div *ngIf="saveErrE" class="alert alert-danger mt-3 mb-0">{{ saveErrE }}</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary btn-sm" (click)="guardarEmpresa()" [disabled]="savingE">
+            <span *ngIf="savingE" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!savingE" class="bi bi-check-lg me-1"></i>Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL NUEVO PERSONAL ═══════════════════════════ -->
+  <div class="modal fade" id="dashModalPersonal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-person-plus-fill me-2" style="color:var(--primary);"></i>Nuevo Personal
+          </h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="formPersonal">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Cedula *</label>
+                <input type="text" class="form-control" formControlName="cedula" placeholder="1234567890" maxlength="10"
+                       (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvP('cedula')">
+                <div class="invalid-feedback">{{ getErrorP('cedula') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Edad (18-80)</label>
+                <input type="text" class="form-control" formControlName="edad" placeholder="25" maxlength="2"
+                       (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvP('edad')">
+                <div class="invalid-feedback">{{ getErrorP('edad') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="name" placeholder="Jordan"
+                       [class.is-invalid]="isInvP('name')">
+                <div class="invalid-feedback">{{ getErrorP('name') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Apellido *</label>
+                <input type="text" class="form-control" formControlName="apellido" placeholder="Mera"
+                       [class.is-invalid]="isInvP('apellido')">
+                <div class="invalid-feedback">{{ getErrorP('apellido') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Ciudad</label>
+                <input type="text" class="form-control" formControlName="ciudad" placeholder="El Carmen">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Correo *</label>
+                <input type="email" class="form-control" formControlName="email" placeholder="user@empresa.com"
+                       [class.is-invalid]="isInvP('email')">
+                <div class="invalid-feedback">{{ getErrorP('email') }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Contrasena *</label>
+                <input type="password" class="form-control" formControlName="password" placeholder="Min. 8 chars, 1 mayuscula, 1 numero"
+                       [class.is-invalid]="isInvP('password')">
+                <div class="invalid-feedback d-block" *ngIf="isInvP('password')">
+                  <div *ngIf="formPersonal.get('password')?.errors?.['minLength']">
+                    <i class="bi bi-x-circle me-1"></i>Minimo 8 caracteres
+                  </div>
+                  <div *ngIf="formPersonal.get('password')?.errors?.['mayuscula']">
+                    <i class="bi bi-x-circle me-1"></i>Al menos una letra mayuscula
+                  </div>
+                  <div *ngIf="formPersonal.get('password')?.errors?.['numero']">
+                    <i class="bi bi-x-circle me-1"></i>Al menos un numero
+                  </div>
+                  <div *ngIf="formPersonal.get('password')?.errors?.['required']">
+                    <i class="bi bi-x-circle me-1"></i>La contrasena es requerida
+                  </div>
+                </div>
+                <div class="form-text text-muted-sm" *ngIf="!isInvP('password')">
+                  <i class="bi bi-info-circle me-1"></i>Min. 8 chars, 1 mayuscula, 1 numero
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Rol</label>
+                <select class="form-select" formControlName="role">
+                  <option value="empleado">Empleado</option>
+                  <option value="gerente">Gerente</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Empresa</label>
+                <select class="form-select" formControlName="companyId">
+                  <option [value]="null">Sin empresa</option>
+                  <option *ngFor="let c of companiesList" [value]="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+            </div>
+          </form>
+          <div *ngIf="saveErrP" class="alert alert-danger mt-3 mb-0">{{ saveErrP }}</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary btn-sm" (click)="guardarPersonal()" [disabled]="savingP">
+            <span *ngIf="savingP" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!savingP" class="bi bi-check-lg me-1"></i>Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <small>Adrian Josue Pallaroso Alcivar — 2026</small>
+  </footer>
+</main>

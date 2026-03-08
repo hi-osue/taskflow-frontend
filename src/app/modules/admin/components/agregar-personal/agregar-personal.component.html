@@ -1,0 +1,86 @@
+    <app-sidebar #sidebar></app-sidebar>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+          <div>
+            <div class="page-title">Nuevo Personal</div>
+            <ol class="breadcrumb mb-0">
+              <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Inicio</a></li>
+              <li class="breadcrumb-item"><a routerLink="/admin/equipo">Mi Equipo</a></li>
+              <li class="breadcrumb-item active">Nuevo</li>
+            </ol>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <a routerLink="/admin/equipo" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-left"></i> Regresar
+          </a>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="row justify-content-center">
+          <div class="col-lg-8 col-xl-7">
+            <div class="form-section">
+              <div class="form-section-title"><i class="bi bi-person-plus me-2"></i>Datos del Personal</div>
+              <form [formGroup]="form" (ngSubmit)="submit()">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Cédula *</label>
+                    <input type="text" class="form-control" formControlName="cedula" placeholder="1234567890"
+                           [class.is-invalid]="isInvalid('cedula')">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Edad</label>
+                    <input type="text" class="form-control" formControlName="edad" placeholder="25" maxlength="2"
+                           (keypress)="soloNumerosKeypress($event)">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Nombre *</label>
+                    <input type="text" class="form-control" formControlName="name" placeholder="Jordan"
+                           [class.is-invalid]="isInvalid('name')">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Apellido *</label>
+                    <input type="text" class="form-control" formControlName="apellido" placeholder="Mera"
+                           [class.is-invalid]="isInvalid('apellido')">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Ciudad</label>
+                    <input type="text" class="form-control" formControlName="ciudad" placeholder="El Carmen">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Correo *</label>
+                    <input type="email" class="form-control" formControlName="email" placeholder="user@empresa.com"
+                           [class.is-invalid]="isInvalid('email')">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Rol</label>
+                    <select class="form-select" formControlName="role">
+                      <option value="empleado">Empleado</option>
+                      <option value="gerente">Gerente</option>
+                      <option value="admin">Administrador</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Empresa</label>
+                    <select class="form-select" formControlName="companyId">
+                      <option *ngFor="let c of companies" [value]="c.id">{{ c.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <hr class="my-4">
+                <div class="d-flex justify-content-end gap-2">
+                  <a routerLink="/admin/equipo" class="btn btn-outline-primary">Cancelar</a>
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar — 2026</small></footer>
+    </main>
+  

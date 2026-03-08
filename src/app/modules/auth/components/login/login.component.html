@@ -1,0 +1,46 @@
+    <div class="login-wrapper">
+      <div class="login-card">
+        <div class="login-logo">
+          <i class="bi bi-kanban-fill"></i>
+        </div>
+        <h1 class="login-title">TaskAdmin</h1>
+        <p class="login-sub">Inicia sesión para continuar</p>
+
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <div class="mb-3">
+            <label class="form-label">Correo electrónico</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input type="email" class="form-control" formControlName="email"
+                     placeholder="usuario@empresa.com"
+                     [class.is-invalid]="form.get('email')?.invalid && submitted">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Contraseña</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input [type]="showPwd ? 'text' : 'password'" class="form-control"
+                     formControlName="password" placeholder="••••••••"
+                     [class.is-invalid]="form.get('password')?.invalid && submitted">
+              <button type="button" class="input-group-text" style="cursor:pointer;border-left:none;"
+                      (click)="showPwd = !showPwd">
+                <i [class]="'bi ' + (showPwd ? 'bi-eye-slash' : 'bi-eye')"></i>
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="error" class="alert alert-danger py-2 mb-3" style="font-size:.82rem;">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="loading">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+            <i *ngIf="!loading" class="bi bi-box-arrow-in-right me-2"></i>
+            {{ loading ? 'Ingresando...' : 'Ingresar' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  

@@ -1,0 +1,225 @@
+<!-- ============================================================
+  TEMPLATE: EmpresasComponent
+  Tabla de empresas con búsqueda, crear, editar y eliminar.
+============================================================ -->
+<app-sidebar #sidebar></app-sidebar>
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="topbar-btn sidebar-toggle" (click)="sidebar.toggle()"><i class="bi bi-list"></i></button>
+      <div>
+        <div class="page-title">Lista de Empresas</div>
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a routerLink="/admin/dashboard">Inicio</a></li>
+          <li class="breadcrumb-item active">Empresas</li>
+        </ol>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" (click)="openModalCrear()">
+        <i class="bi bi-plus-lg"></i> Agregar
+      </button>
+    </div>
+  </header>
+
+  <div class="page-body">
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+
+          <!-- Buscador de texto -->
+          <div class="input-group" style="max-width:280px;">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" placeholder="Buscar empresa..." [(ngModel)]="searchQ">
+          </div>
+
+          <!-- Filtro por estado -->
+          <div style="min-width:180px;">
+            <select class="form-select form-select-sm" [(ngModel)]="filterEstado">
+              <option value="">Todos los estados</option>
+              <option value="activo">Activa</option>
+              <option value="inactivo">Inactiva</option>
+            </select>
+          </div>
+
+          <!-- Contador -->
+          <span class="text-muted-sm ms-auto" style="font-size:.78rem;">
+            {{ filtered.length }} empresa{{ filtered.length !== 1 ? 's' : '' }}
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2 text-muted-sm">Cargando empresas...</div>
+    </div>
+    <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+    <div class="card" *ngIf="!loading">
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Empresa</th><th>Email</th><th>Teléfono</th>
+              <th>Usuarios</th><th>Tareas</th><th>Estado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of filtered">
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div [style]="logoStyle(c.name)">{{ c.name.charAt(0) }}</div>
+                  <span class="fw-semibold">{{ c.name }}</span>
+                </div>
+              </td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.phone ?? '—' }}</td>
+              <td class="text-center">
+                <span class="badge bg-primary bg-opacity-10 text-primary fw-bold">{{ c.cantidadUsuarios ?? 0 }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-warning bg-opacity-10 text-warning fw-bold">{{ c.totalTareas ?? 0 }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="c.active === 'activo' ? 'bg-success' : 'bg-secondary'">
+                  {{ c.active === 'activo' ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-icon btn-edit" (click)="openModalEditar(c)" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-icon btn-danger" (click)="confirmarEliminar(c)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filtered.length === 0">
+              <td colspan="7" class="text-center text-muted-sm py-4">No se encontraron empresas</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body border-top d-flex justify-content-between align-items-center py-2">
+        <a routerLink="/admin/dashboard" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-arrow-left"></i> Regresar
+        </a>
+        <span class="text-muted-sm">{{ filtered.length }} registros</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+    MODAL: Crear / Editar Empresa
+    Validaciones en tiempo real en cada campo.
+  ══════════════════════════════════════════════════════ -->
+  <div class="modal fade" id="modalEmpresa" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi me-2"
+               [class.bi-building-add]="!editingCompany"
+               [class.bi-pencil-fill]="editingCompany"
+               style="color:var(--primary);"></i>
+            {{ editingCompany ? 'Editar Empresa' : 'Nueva Empresa' }}
+          </h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form [formGroup]="form" novalidate>
+            <div class="row g-3">
+
+              <!-- Nombre -->
+              <div class="col-12">
+                <label class="form-label">Nombre *</label>
+                <input type="text" class="form-control" formControlName="nombre"
+                       placeholder="Ej: TechSoul" maxlength="150"
+                       [class.is-invalid]="isInvalid('nombre')">
+                <div class="invalid-feedback">{{ getError('nombre') }}</div>
+              </div>
+
+              <!-- Email -->
+              <div class="col-12">
+                <label class="form-label">Correo *</label>
+                <input type="email" class="form-control" formControlName="email"
+                       placeholder="empresa@correo.com"
+                       [class.is-invalid]="isInvalid('email')">
+                <div class="invalid-feedback">{{ getError('email') }}</div>
+              </div>
+
+              <!-- Teléfono con validación de formato -->
+              <div class="col-12">
+                <label class="form-label">Teléfono *</label>
+                <input type="text" class="form-control" formControlName="telefono"
+                       placeholder="0991234567" maxlength="15"
+                       (keypress)="soloNumerosKeypress($event)"
+                       [class.is-invalid]="isInvalid('telefono')">
+                <div class="invalid-feedback">{{ getError('telefono') }}</div>
+                <div class="form-text text-muted-sm">
+                  <i class="bi bi-info-circle me-1"></i>Solo números, entre 7 y 15 dígitos
+                </div>
+              </div>
+
+              <!-- Estado activo / inactivo -->
+              <div class="col-12">
+                <label class="form-label d-block">Estado de la empresa</label>
+                <select class="form-select" formControlName="estado">
+                  <option value="activo">
+                    ✅ Activa
+                  </option>
+                  <option value="inactivo">
+                    ⛔ Inactiva
+                  </option>
+                </select>
+              </div>
+
+            </div>
+          </form>
+
+          <!-- Error del servidor -->
+          <div *ngIf="saveError" class="alert alert-danger mt-3 mb-0">
+            <i class="bi bi-exclamation-triangle me-2"></i>{{ saveError }}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary btn-sm" (click)="guardar()" [disabled]="saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!saving" class="bi bi-check-lg me-1"></i>
+            {{ editingCompany ? 'Actualizar' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <footer class="app-footer"><small>Adrian Josue Pallaroso Alcivar &mdash; 2026</small></footer>
+</main>
+
+<!-- Toast -->
+<div *ngIf="toastMsg" class="app-toast" [class.error]="toastError">
+  <i class="bi" [class.bi-check-circle-fill]="!toastError" [class.bi-x-circle-fill]="toastError"
+     [style.color]="toastError ? '#fca5a5' : '#10b981'"></i>
+  {{ toastMsg }}
+</div>
+
+<!-- Modal confirmacion eliminar -->
+<div *ngIf="confirmVisible" class="confirm-overlay" (click)="cancelConfirm()">
+  <div class="confirm-box" (click)="$event.stopPropagation()">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">{{ confirmTitle }}</div>
+    <div class="confirm-msg">{{ confirmMsg }}</div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline-secondary btn-sm" (click)="cancelConfirm()">Cancelar</button>
+      <button class="btn btn-danger btn-sm" (click)="doConfirm()">
+        <i class="bi bi-trash me-1"></i>Eliminar
+      </button>
+    </div>
+  </div>
+</div>
